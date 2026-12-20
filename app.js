@@ -3,7 +3,7 @@
   'use strict';
 
   const DATA = window.PORTFOLIO_DATA;
-  let currentLang = localStorage.getItem('portfolio_lang') || 'ar';
+  let currentLang = 'en';
   let currentTheme = localStorage.getItem('portfolio_theme') || 'light';
   let activeCategory = 'all';
   let activeProject = null;
@@ -172,7 +172,6 @@
   /* Language */
   function applyLanguage(lang) {
     currentLang = lang;
-    localStorage.setItem('portfolio_lang', lang);
     const isAr = lang === 'ar';
     document.documentElement.lang = lang;
     document.documentElement.dir = isAr ? 'rtl' : 'ltr';
@@ -555,8 +554,83 @@
     applyLanguage(currentLang === 'ar' ? 'en' : 'ar');
   });
 
+  /* Intro Cover Video Splash */
+  function initIntroVideo() {
+    const overlay = document.getElementById('introOverlay');
+    const video = document.getElementById('introVideo');
+    const skipBtn = document.getElementById('introSkipBtn');
+    if (!overlay || !video) {
+      document.body.classList.remove('intro-active');
+      return;
+    }
+
+    let dismissed = false;
+    let startFallbackTimer = null;
+    let maxDurationTimer = null;
+    let playAttempted = false;
+
+    video.muted = true;
+    video.defaultMuted = true;
+    video.playsInline = true;
+    video.setAttribute('muted', '');
+    video.setAttribute('playsinline', '');
+
+    function dismissIntro() {
+      if (dismissed) return;
+      dismissed = true;
+      clearTimeout(startFallbackTimer);
+      clearTimeout(maxDurationTimer);
+      video.pause();
+      overlay.classList.add('intro-exit');
+      document.body.classList.remove('intro-active');
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      setTimeout(() => {
+        overlay.remove();
+      }, 600);
+    }
+
+    function tryStartPlay() {
+      if (dismissed || playAttempted) return;
+      playAttempted = true;
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch((err) => {
+          playAttempted = false;
+          // Autoplay was explicitly blocked by the browser; don't trap the user
+          if (err && err.name === 'NotAllowedError') {
+            dismissIntro();
+          }
+        });
+      }
+    }
+
+    video.addEventListener('ended', dismissIntro, { once: true });
+    video.addEventListener('error', dismissIntro, { once: true });
+    video.addEventListener('canplay', tryStartPlay, { once: true });
+    video.addEventListener(
+      'playing',
+      () => {
+        clearTimeout(startFallbackTimer);
+      },
+      { once: true }
+    );
+
+    if (skipBtn) {
+      skipBtn.addEventListener('click', dismissIntro, { once: true });
+    }
+
+    // Fallback: if loading stalls or never finishes, open the site gracefully
+    startFallbackTimer = setTimeout(() => {
+      if (video.paused || video.readyState < 2) dismissIntro();
+    }, 8000);
+    maxDurationTimer = setTimeout(dismissIntro, 15000);
+
+    tryStartPlay();
+  }
+
   /* Init */
   applyTheme(currentTheme);
   applyLanguage(currentLang);
   handleScroll();
+  initIntroVideo();
 })();
