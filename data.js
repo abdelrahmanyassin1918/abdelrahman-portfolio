@@ -47,6 +47,10 @@ window.PORTFOLIO_DATA = {
       infoPhoneLabel: 'الهاتف',
       infoWhatsappLabel: 'واتساب',
       infoEmailLabel: 'البريد الإلكتروني',
+      callPhone: 'اتصال هاتفي',
+      openGmail: 'فتح في جيميل',
+      copyPhone: 'نسخ رقم الهاتف',
+      copyEmail: 'نسخ البريد الإلكتروني',
 
       expEyebrow: 'المسار المهني والأدوات',
       expSkillsTitle: 'الخبرات والمهارات',
@@ -137,6 +141,10 @@ window.PORTFOLIO_DATA = {
       infoPhoneLabel: 'Phone',
       infoWhatsappLabel: 'WhatsApp',
       infoEmailLabel: 'Email',
+      callPhone: 'Call phone',
+      openGmail: 'Open in Gmail',
+      copyPhone: 'Copy phone number',
+      copyEmail: 'Copy email',
 
       expEyebrow: 'Career & Toolkit',
       expSkillsTitle: 'Experience & Skills',

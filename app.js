@@ -187,6 +187,16 @@
       if (t[key] !== undefined) el.textContent = t[key];
     });
 
+    document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+      const key = el.getAttribute('data-i18n-aria');
+      if (t[key] !== undefined) el.setAttribute('aria-label', t[key]);
+    });
+
+    document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+      const key = el.getAttribute('data-i18n-title');
+      if (t[key] !== undefined) el.setAttribute('title', t[key]);
+    });
+
     renderExperience();
     renderSkills();
     renderFilters();
@@ -474,7 +484,10 @@
   }
 
   document.querySelectorAll('.copy-btn').forEach((btn) => {
-    btn.addEventListener('click', async () => {
+    let copiedTimer = null;
+    btn.addEventListener('click', async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
       const text = btn.getAttribute('data-copy');
       try {
         await navigator.clipboard.writeText(text);
@@ -488,6 +501,9 @@
         input.remove();
         showToast(DATA.ui[currentLang].copiedMsg);
       }
+      btn.classList.add('is-copied');
+      clearTimeout(copiedTimer);
+      copiedTimer = setTimeout(() => btn.classList.remove('is-copied'), 1800);
     });
   });
 
