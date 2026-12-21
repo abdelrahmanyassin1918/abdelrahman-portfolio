@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr" data-theme="light">
+<html lang="ar" dir="rtl" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Abdelrahman Yassin | Front-End Developer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>عبدالرحمن ياسين | مطوّر واجهات أمامية</title>
   <meta name="description" content="Abdelrahman Yassin - Front-end Developer Portfolio | عبدالرحمن ياسين - مطوّر واجهات أمامية" />
   <meta name="theme-color" content="#2f73f2" />
 
@@ -14,21 +14,28 @@
 
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body class="lang-en intro-active">
+<body class="lang-ar intro-active">
   <!-- Intro Cover Video Splash -->
-  <div class="intro-overlay" id="introOverlay" aria-label="Intro video">
+  <div class="intro-overlay" id="introOverlay" aria-label="فيديو المقدمة">
     <video
       id="introVideo"
       class="intro-video"
-      src="assets/cover-video.mp4"
       autoplay
       muted
       playsinline
       webkit-playsinline
       preload="auto"
-    ></video>
-    <button type="button" class="intro-skip-btn" id="introSkipBtn" aria-label="Skip intro">
-      <span>Skip</span>
+      disablepictureinpicture
+      disableremoteplayback
+    >
+      <source src="assets/cover-video_عربي.mp4" type="video/mp4" />
+    </video>
+    <button type="button" class="intro-play-btn" id="introPlayBtn" aria-label="تشغيل فيديو المقدمة" hidden>
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+      <span data-i18n="playIntro">تشغيل المقدمة</span>
+    </button>
+    <button type="button" class="intro-skip-btn" id="introSkipBtn" aria-label="تخطي المقدمة">
+      <span data-i18n="skipIntro">تخطي</span>
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>
     </button>
   </div>
@@ -66,7 +73,7 @@
 
         <button class="lang-btn" id="langToggle" type="button" aria-label="Switch Language">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-          <span id="langLabel">ع</span>
+          <span id="langLabel">EN</span>
         </button>
 
         <button class="icon-btn menu-toggle" id="menuToggle" type="button" aria-label="القائمة" aria-expanded="false" aria-controls="mobileDrawer">

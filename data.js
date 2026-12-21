@@ -91,6 +91,8 @@ window.PORTFOLIO_DATA = {
 
       footerCopy: '© 2026 عبدالرحمن ياسين',
       footerSub: 'مطوّر واجهات أمامية · القاهرة، مصر',
+      skipIntro: 'تخطي',
+      playIntro: 'تشغيل المقدمة',
     },
 
     en: {
@@ -176,6 +178,8 @@ window.PORTFOLIO_DATA = {
 
       footerCopy: '© 2026 Abdelrahman Yassin',
       footerSub: 'Front-End Developer · Cairo, Egypt',
+      skipIntro: 'Skip',
+      playIntro: 'Play intro',
     },
   },
 

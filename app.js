@@ -3,7 +3,7 @@
   'use strict';
 
   const DATA = window.PORTFOLIO_DATA;
-  let currentLang = 'en';
+  let currentLang = 'ar';
   let currentTheme = localStorage.getItem('portfolio_theme') || 'light';
   let activeCategory = 'all';
   let activeProject = null;
@@ -559,27 +559,47 @@
     const overlay = document.getElementById('introOverlay');
     const video = document.getElementById('introVideo');
     const skipBtn = document.getElementById('introSkipBtn');
+    const playBtn = document.getElementById('introPlayBtn');
     if (!overlay || !video) {
       document.body.classList.remove('intro-active');
       return;
     }
 
+    const source = video.querySelector('source');
     let dismissed = false;
     let startFallbackTimer = null;
     let maxDurationTimer = null;
-    let playAttempted = false;
+    let isStartingPlay = false;
 
     video.muted = true;
     video.defaultMuted = true;
+    video.volume = 0;
     video.playsInline = true;
     video.setAttribute('muted', '');
     video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
+
+    function hidePlayFallback() {
+      if (playBtn) playBtn.hidden = true;
+    }
+
+    function showPlayFallback() {
+      if (!dismissed && playBtn) playBtn.hidden = false;
+    }
+
+    function clearTimers() {
+      clearTimeout(startFallbackTimer);
+      clearTimeout(maxDurationTimer);
+    }
 
     function dismissIntro() {
       if (dismissed) return;
       dismissed = true;
-      clearTimeout(startFallbackTimer);
-      clearTimeout(maxDurationTimer);
+      clearTimers();
+      video.removeEventListener('loadedmetadata', tryStartPlay);
+      video.removeEventListener('loadeddata', tryStartPlay);
+      video.removeEventListener('canplay', tryStartPlay);
+      if (source) source.removeEventListener('error', dismissIntro);
       video.pause();
       overlay.classList.add('intro-exit');
       document.body.classList.remove('intro-active');
@@ -589,31 +609,85 @@
       }, 600);
     }
 
-    function tryStartPlay() {
-      if (dismissed || playAttempted) return;
-      playAttempted = true;
+    function scheduleMaxDuration() {
+      clearTimeout(maxDurationTimer);
+      const durationMs =
+        Number.isFinite(video.duration) && video.duration > 0
+          ? Math.min(20000, Math.ceil(video.duration * 1000) + 3000)
+          : 15000;
+      maxDurationTimer = setTimeout(dismissIntro, durationMs);
+    }
+
+    function tryStartPlay(fromUserGesture = false) {
+      if (dismissed || isStartingPlay) return;
+      if (!video.paused && !video.ended) return;
+
+      video.muted = true;
+      video.defaultMuted = true;
+      isStartingPlay = true;
+
       const playPromise = video.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch((err) => {
-          playAttempted = false;
-          // Autoplay was explicitly blocked by the browser; don't trap the user
-          if (err && err.name === 'NotAllowedError') {
-            dismissIntro();
-          }
-        });
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise
+          .then(() => {
+            isStartingPlay = false;
+            hidePlayFallback();
+            clearTimeout(startFallbackTimer);
+            scheduleMaxDuration();
+          })
+          .catch((err) => {
+            isStartingPlay = false;
+            if (dismissed) return;
+            // Autoplay blocked (e.g. Low Power Mode / strict data-saver): let user tap to play or skip
+            if (err && err.name === 'NotAllowedError' && !fromUserGesture) {
+              clearTimeout(startFallbackTimer);
+              clearTimeout(maxDurationTimer);
+              showPlayFallback();
+              // Safety fallback: if video never even loaded a frame, don't leave a blank screen
+              if (video.readyState < 2) {
+                startFallbackTimer = setTimeout(() => {
+                  if (video.paused && video.readyState < 2) dismissIntro();
+                }, 4000);
+              }
+            }
+          });
+      } else {
+        isStartingPlay = false;
       }
     }
 
     video.addEventListener('ended', dismissIntro, { once: true });
     video.addEventListener('error', dismissIntro, { once: true });
-    video.addEventListener('canplay', tryStartPlay, { once: true });
+    if (source) source.addEventListener('error', dismissIntro, { once: true });
+    video.addEventListener('loadedmetadata', tryStartPlay);
+    video.addEventListener('loadeddata', tryStartPlay);
+    video.addEventListener('canplay', tryStartPlay);
     video.addEventListener(
       'playing',
       () => {
+        hidePlayFallback();
         clearTimeout(startFallbackTimer);
+        scheduleMaxDuration();
+        video.removeEventListener('loadedmetadata', tryStartPlay);
+        video.removeEventListener('loadeddata', tryStartPlay);
+        video.removeEventListener('canplay', tryStartPlay);
       },
       { once: true }
     );
+
+    if (playBtn) {
+      playBtn.addEventListener('click', () => {
+        hidePlayFallback();
+        tryStartPlay(true);
+      });
+    }
+
+    video.addEventListener('click', () => {
+      if (video.paused && !dismissed) {
+        hidePlayFallback();
+        tryStartPlay(true);
+      }
+    });
 
     if (skipBtn) {
       skipBtn.addEventListener('click', dismissIntro, { once: true });
@@ -621,7 +695,7 @@
 
     // Fallback: if loading stalls or never finishes, open the site gracefully
     startFallbackTimer = setTimeout(() => {
-      if (video.paused || video.readyState < 2) dismissIntro();
+      if (video.paused && video.readyState < 2) dismissIntro();
     }, 8000);
     maxDurationTimer = setTimeout(dismissIntro, 15000);
 
