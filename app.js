@@ -554,12 +554,17 @@
     applyLanguage(currentLang === 'ar' ? 'en' : 'ar');
   });
 
-  /* Intro Cover Video Splash */
+  /* Intro Entry Gate + Cover Video Splash (plays with full sound on click) */
   function initIntroVideo() {
     const overlay = document.getElementById('introOverlay');
     const video = document.getElementById('introVideo');
+    const gate = document.getElementById('introGate');
+    const startBtn = document.getElementById('introStartBtn');
+    const gateSkipBtn = document.getElementById('introGateSkipBtn');
+    const controls = document.getElementById('introControls');
     const skipBtn = document.getElementById('introSkipBtn');
-    const playBtn = document.getElementById('introPlayBtn');
+    const soundBtn = document.getElementById('introSoundBtn');
+    const soundLabel = document.getElementById('introSoundLabel');
     if (!overlay || !video) {
       document.body.classList.remove('intro-active');
       return;
@@ -567,24 +572,29 @@
 
     const source = video.querySelector('source');
     let dismissed = false;
+    let started = false;
+    let loadFailed = false;
     let startFallbackTimer = null;
     let maxDurationTimer = null;
-    let isStartingPlay = false;
 
-    video.muted = true;
-    video.defaultMuted = true;
-    video.volume = 0;
+    video.muted = false;
+    video.defaultMuted = false;
+    video.volume = 1;
     video.playsInline = true;
-    video.setAttribute('muted', '');
+    video.removeAttribute('muted');
     video.setAttribute('playsinline', '');
     video.setAttribute('webkit-playsinline', '');
 
-    function hidePlayFallback() {
-      if (playBtn) playBtn.hidden = true;
-    }
-
-    function showPlayFallback() {
-      if (!dismissed && playBtn) playBtn.hidden = false;
+    function updateSoundButton() {
+      if (!soundBtn) return;
+      const t = DATA.ui[currentLang];
+      const soundOn = !video.muted;
+      soundBtn.setAttribute('aria-pressed', String(soundOn));
+      soundBtn.setAttribute('aria-label', soundOn ? t.muteIntro : t.unmuteIntro);
+      if (soundLabel) {
+        soundLabel.textContent = soundOn ? t.muteIntro : t.unmuteIntro;
+        soundLabel.setAttribute('data-i18n', soundOn ? 'muteIntro' : 'unmuteIntro');
+      }
     }
 
     function clearTimers() {
@@ -596,10 +606,6 @@
       if (dismissed) return;
       dismissed = true;
       clearTimers();
-      video.removeEventListener('loadedmetadata', tryStartPlay);
-      video.removeEventListener('loadeddata', tryStartPlay);
-      video.removeEventListener('canplay', tryStartPlay);
-      if (source) source.removeEventListener('error', dismissIntro);
       video.pause();
       overlay.classList.add('intro-exit');
       document.body.classList.remove('intro-active');
@@ -618,88 +624,99 @@
       maxDurationTimer = setTimeout(dismissIntro, durationMs);
     }
 
-    function tryStartPlay(fromUserGesture = false) {
-      if (dismissed || isStartingPlay) return;
-      if (!video.paused && !video.ended) return;
+    function onLoadError() {
+      loadFailed = true;
+      if (started) dismissIntro();
+    }
 
-      video.muted = true;
-      video.defaultMuted = true;
-      isStartingPlay = true;
+    function startWithSound() {
+      if (dismissed) return;
+      if (loadFailed) {
+        dismissIntro();
+        return;
+      }
+
+      started = true;
+      if (gate) gate.classList.add('intro-gate-hidden');
+      if (controls) controls.hidden = false;
+
+      video.muted = false;
+      video.defaultMuted = false;
+      video.volume = 1;
+      video.removeAttribute('muted');
+      try {
+        video.currentTime = 0;
+      } catch {
+        /* ignore seek error before metadata loads */
+      }
+      updateSoundButton();
 
       const playPromise = video.play();
       if (playPromise && typeof playPromise.then === 'function') {
         playPromise
           .then(() => {
-            isStartingPlay = false;
-            hidePlayFallback();
             clearTimeout(startFallbackTimer);
             scheduleMaxDuration();
+            updateSoundButton();
           })
-          .catch((err) => {
-            isStartingPlay = false;
+          .catch(() => {
             if (dismissed) return;
-            // Autoplay blocked (e.g. Low Power Mode / strict data-saver): let user tap to play or skip
-            if (err && err.name === 'NotAllowedError' && !fromUserGesture) {
-              clearTimeout(startFallbackTimer);
-              clearTimeout(maxDurationTimer);
-              showPlayFallback();
-              // Safety fallback: if video never even loaded a frame, don't leave a blank screen
-              if (video.readyState < 2) {
-                startFallbackTimer = setTimeout(() => {
-                  if (video.paused && video.readyState < 2) dismissIntro();
-                }, 4000);
-              }
-            }
+            // Rare fallback: if playback still fails, enter site gracefully instead of trapping the user
+            dismissIntro();
           });
-      } else {
-        isStartingPlay = false;
       }
+
+      // Safety fallback if the video never starts loading
+      startFallbackTimer = setTimeout(() => {
+        if (video.paused && video.readyState < 2) dismissIntro();
+      }, 8000);
+      scheduleMaxDuration();
     }
 
     video.addEventListener('ended', dismissIntro, { once: true });
-    video.addEventListener('error', dismissIntro, { once: true });
-    if (source) source.addEventListener('error', dismissIntro, { once: true });
-    video.addEventListener('loadedmetadata', tryStartPlay);
-    video.addEventListener('loadeddata', tryStartPlay);
-    video.addEventListener('canplay', tryStartPlay);
+    video.addEventListener('error', onLoadError, { once: true });
+    if (source) source.addEventListener('error', onLoadError, { once: true });
+    video.addEventListener('volumechange', () => {
+      if (!dismissed && started) updateSoundButton();
+    });
     video.addEventListener(
       'playing',
       () => {
-        hidePlayFallback();
         clearTimeout(startFallbackTimer);
         scheduleMaxDuration();
-        video.removeEventListener('loadedmetadata', tryStartPlay);
-        video.removeEventListener('loadeddata', tryStartPlay);
-        video.removeEventListener('canplay', tryStartPlay);
+        updateSoundButton();
       },
       { once: true }
     );
 
-    if (playBtn) {
-      playBtn.addEventListener('click', () => {
-        hidePlayFallback();
-        tryStartPlay(true);
-      });
+    if (startBtn) {
+      startBtn.addEventListener('click', startWithSound, { once: true });
     }
 
-    video.addEventListener('click', () => {
-      if (video.paused && !dismissed) {
-        hidePlayFallback();
-        tryStartPlay(true);
-      }
-    });
+    if (gateSkipBtn) {
+      gateSkipBtn.addEventListener('click', dismissIntro, { once: true });
+    }
+
+    if (soundBtn) {
+      soundBtn.addEventListener('click', () => {
+        if (video.muted) {
+          video.muted = false;
+          video.defaultMuted = false;
+          video.volume = 1;
+          video.removeAttribute('muted');
+        } else {
+          video.muted = true;
+          video.setAttribute('muted', '');
+        }
+        updateSoundButton();
+      });
+    }
 
     if (skipBtn) {
       skipBtn.addEventListener('click', dismissIntro, { once: true });
     }
 
-    // Fallback: if loading stalls or never finishes, open the site gracefully
-    startFallbackTimer = setTimeout(() => {
-      if (video.paused && video.readyState < 2) dismissIntro();
-    }, 8000);
-    maxDurationTimer = setTimeout(dismissIntro, 15000);
-
-    tryStartPlay();
+    updateSoundButton();
   }
 
   /* Init */
